@@ -22,8 +22,8 @@ You need a Mac with Serato installed and [Homebrew](https://brew.sh).
    brew install uv ffmpeg
    ```
 
-2. Get the app: on GitHub press **Code → Download ZIP** and unzip it into `~/Music/mixassist`,
-   or run `git clone <repo-url> ~/Music/mixassist`.
+2. Get the app: on [GitHub](https://github.com/therarebluespark/mixassist) press **Code → Download ZIP** and unzip it into `~/Music/mixassist`,
+   or run `git clone https://github.com/therarebluespark/mixassist.git ~/Music/mixassist`.
 
 ## Run it
 
