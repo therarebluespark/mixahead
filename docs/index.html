@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MixAhead: next-track and transition tips for Serato and rekordbox</title>
+<meta name="description" content="MixAhead runs beside Serato DJ or rekordbox, suggests the next track and tells you how to mix into it. Free, open source, beta, macOS.">
+<meta property="og:title" content="MixAhead">
+<meta property="og:description" content="Next-track suggestions and step-by-step transitions for Serato DJ and rekordbox.">
+<meta property="og:url" content="https://mixahead.app/">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff6a2b'/%3E%3Cpath d='M8 22l6-12 4 8 2-4 4 8' stroke='%23000' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#0e0f12; --panel:#181a1f; --panel2:#111317; --line:#2a2d35; --text:#e8e9ec; --dim:#8b8f99;
+          --accent:#ff6a2b; --good:#3ecf8e; --ok:#e5c34b; --key:#2b2340; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:17px/1.55 -apple-system, system-ui, "Segoe UI", sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:var(--accent); }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+  nav { display:flex; align-items:center; justify-content:space-between; padding:18px 0; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:19px; color:var(--text); text-decoration:none; }
+  .logo { width:30px; height:30px; border-radius:8px; background:var(--accent); display:grid; place-items:center; }
+  nav .links { display:flex; gap:22px; font-size:15px; }
+  nav .links a { color:var(--dim); text-decoration:none; }
+  nav .links a:hover { color:var(--text); }
+
+  .hero { display:grid; grid-template-columns:1.05fr 1fr; gap:48px; align-items:center; padding:56px 0 80px; }
+  .tag { display:inline-block; font-size:13px; color:var(--accent); border:1px solid #ff6a2b55; border-radius:99px; padding:3px 12px; margin-bottom:18px; }
+  h1 { font-size:clamp(36px, 5.4vw, 58px); line-height:1.05; letter-spacing:-.02em; margin:0 0 18px; }
+  h1 em { font-style:normal; color:var(--accent); }
+  .lede { color:#c3c6cd; font-size:19px; margin:0 0 28px; max-width:34em; }
+  .cta { display:flex; flex-wrap:wrap; gap:12px; }
+  .btn { display:inline-block; padding:12px 20px; border-radius:10px; font-weight:600; text-decoration:none; font-size:16px; }
+  .btn.primary { background:var(--accent); color:#000; }
+  .btn.ghost { border:1px solid var(--line); color:var(--text); }
+  .btn:hover { filter:brightness(1.1); }
+  .fine { color:var(--dim); font-size:14px; margin-top:14px; }
+
+  /* app mock */
+  .mock { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow:0 30px 80px #0008; font-size:14px; line-height:1.4; }
+  .mock .bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .mock .bar b { font-size:14px; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden; font-size:12px; }
+  .seg span { padding:4px 9px; color:var(--dim); }
+  .seg span.on { background:var(--accent); color:#000; font-weight:600; }
+  .decks { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .deck { border:1px solid var(--line); border-radius:9px; padding:8px; }
+  .deck.onair { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+  .lbl { font-size:10px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; }
+  .onair .lbl { color:var(--accent); }
+  .t { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chips { display:flex; gap:5px; margin-top:5px; flex-wrap:wrap; }
+  .chip { font-size:11px; padding:1px 7px; border-radius:99px; background:#23262d; }
+  .chip.key { background:var(--key); }
+  .h2 { font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); margin:4px 0 6px; }
+  .sugg { display:flex; gap:9px; align-items:center; padding:7px 0; border-top:1px solid var(--line); }
+  .sugg:first-of-type { border-top:0; }
+  .score { min-width:36px; height:36px; border-radius:9px; display:grid; place-items:center; font-weight:700; color:#000; font-size:14px; }
+  .grow { flex:1; min-width:0; }
+  .recipe { background:var(--panel2); border-radius:8px; padding:9px 10px; margin:2px 0 6px 45px; font-size:13px; }
+  .recipe .style { color:var(--accent); font-weight:600; margin-bottom:3px; }
+  .recipe ol { margin:0; padding-left:18px; }
+  .strip { display:flex; height:8px; border-radius:3px; overflow:hidden; margin-top:6px; }
+  .strip i { display:block; }
+
+  section.block { padding:72px 0; border-top:1px solid var(--line); }
+  h2.title { font-size:clamp(28px, 3.6vw, 38px); letter-spacing:-.01em; margin:0 0 12px; }
+  .sub { color:var(--dim); margin:0 0 40px; max-width:40em; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .card h3 { margin:0 0 8px; font-size:18px; }
+  .card p { margin:0; color:#b9bcc4; font-size:15.5px; }
+  .ico { width:34px; height:34px; border-radius:9px; background:#ff6a2b1f; color:var(--accent); display:grid; place-items:center; margin-bottom:14px; }
+
+  .steps { counter-reset:s; display:grid; gap:14px; max-width:720px; }
+  .step { display:flex; gap:16px; align-items:flex-start; }
+  .step::before { counter-increment:s; content:counter(s); flex:none; width:30px; height:30px; border-radius:50%; background:var(--accent); color:#000; font-weight:700; display:grid; place-items:center; font-size:15px; margin-top:2px; }
+  .step p { margin:0 0 8px; }
+  pre { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:0; overflow-x:auto; font:14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color:#dfe1e6; }
+
+  .compat { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .compat ul { margin:0; padding-left:20px; color:#b9bcc4; font-size:15.5px; }
+  .compat li { margin:5px 0; }
+  .ok { color:var(--good); } .part { color:var(--ok); }
+
+  footer { border-top:1px solid var(--line); padding:32px 0 48px; color:var(--dim); font-size:14px; }
+  footer .wrap { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; }
+  footer a { color:var(--dim); }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns:1fr; padding:28px 0 56px; gap:36px; }
+    .grid, .compat { grid-template-columns:1fr; }
+    nav .links a.opt { display:none; }
+    section.block { padding:52px 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><span class="logo"><svg width="18" height="18" viewBox="0 0 32 32"><path d="M5 23l7-14 5 9 3-5 7 10" stroke="#000" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>MixAhead</a>
+    <div class="links">
+      <a class="opt" href="#features">Features</a>
+      <a class="opt" href="#install">Install</a>
+      <a href="https://github.com/therarebluespark/mixassist">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <span class="tag">Free &amp; open source · Beta · macOS</span>
+      <h1>Always know your <em>next track</em> and how to mix into it.</h1>
+      <p class="lede">MixAhead runs beside Serato DJ or rekordbox. It watches what you load, suggests the best next track from your library, and gives you step-by-step transition instructions while you play.</p>
+      <div class="cta">
+        <a class="btn primary" href="#install">Get started</a>
+        <a class="btn ghost" href="https://github.com/therarebluespark/mixassist">View on GitHub</a>
+      </div>
+      <p class="fine">Works with any controller, because it reads your DJ software's files and never talks to the hardware.</p>
+    </div>
+
+    <div class="mock" aria-label="Example of the MixAhead screen">
+      <div class="bar"><b>MixAhead</b><span class="seg"><span>Cool down</span><span>Maintain</span><span class="on">Build</span></span></div>
+      <div class="decks">
+        <div class="deck onair"><div class="lbl">Deck 1 · on air</div><div class="t">Midnight Driver</div><div class="chips"><span class="chip">124 BPM</span><span class="chip key">8A</span><span class="chip">Deep House</span></div></div>
+        <div class="deck"><div class="lbl">Deck 2 · cueing</div><div class="t">Glass Corridors</div><div class="chips"><span class="chip">125 BPM</span><span class="chip key">9A</span></div></div>
+      </div>
+      <div class="h2">Next up</div>
+      <div class="sugg"><div class="score" style="background:var(--good)">94</div><div class="grow"><div class="t">Glass Corridors</div><div class="chips"><span class="chip">125</span><span class="chip key">9A</span><span class="chip">in Peak Time</span></div></div></div>
+      <div class="recipe">
+        <div class="style">Long blend + bass swap</div>
+        <ol>
+          <li>Start at hot cue <b>Intro</b> when Deck 1 hits its 2nd breakdown</li>
+          <li>Bring the fader up over 32 bars, low EQ off</li>
+          <li>Swap the bass on the drop at 4:48</li>
+        </ol>
+        <div class="strip"><i style="flex:2;background:#3a3f4a"></i><i style="flex:3;background:#ff6a2b99"></i><i style="flex:1.4;background:#5b4a8c"></i><i style="flex:3;background:#ff6a2b"></i><i style="flex:1.6;background:#3a3f4a"></i></div>
+      </div>
+      <div class="sugg"><div class="score" style="background:var(--good)">88</div><div class="grow"><div class="t">Low Orbit</div><div class="chips"><span class="chip">126</span><span class="chip key">8A</span></div></div></div>
+      <div class="sugg"><div class="score" style="background:var(--ok)">76</div><div class="grow"><div class="t">Paper Satellites</div><div class="chips"><span class="chip">122</span><span class="chip key">7A</span></div></div></div>
+    </div>
+  </header>
+</div>
+
+<section class="block" id="features">
+  <div class="wrap">
+    <h2 class="title">A second pair of ears in the booth</h2>
+    <p class="sub">MixAhead looks at key, tempo, genre and energy, and at where the sections of each track fall, so the next move is ready before you need it.</p>
+    <div class="grid">
+      <div class="card"><div class="ico">♫</div><h3>Next-track suggestions</h3><p>Ranked by Camelot key match, tempo distance, genre family and energy direction. Steer with Cool down, Maintain or Build, or limit picks to a crate.</p></div>
+      <div class="card"><div class="ico">⇄</div><h3>Step-by-step transitions</h3><p>A recipe for each suggestion: long blend with bass swap, echo-out or a short filter mix, plus when to start and which hot cue to start from.</p></div>
+      <div class="card"><div class="ico">↑</div><h3>Tension and loop tips</h3><p>Where to raise or drop the energy in the playing track, and where a loop buys you time when the intro is too short for the blend.</p></div>
+      <div class="card"><div class="ico">◆</div><h3>Automatic cue points</h3><p>Finds the intro, drops, breakdowns and mix-out on Serato's beatgrid, and writes cues and saved loops to free slots only, for one track or a whole crate. With Undo.</p></div>
+      <div class="card"><div class="ico">▣</div><h3>Compact panel</h3><p>A small window that stays on top of Serato with the deck on air, your next move and the top three picks. Or open it on a phone or tablet.</p></div>
+      <div class="card"><div class="ico">↺</div><h3>Practise with old sets</h3><p>Replay a past session track by track and compare MixAhead's suggestions with what you actually played.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="install">
+  <div class="wrap">
+    <h2 class="title">Install in two minutes</h2>
+    <p class="sub">You need a Mac with Serato DJ or rekordbox, and <a href="https://brew.sh">Homebrew</a>.</p>
+    <div class="steps">
+      <div class="step"><div><p>Install <code>uv</code> and <code>ffmpeg</code>:</p><pre>brew install uv ffmpeg</pre></div></div>
+      <div class="step"><div><p>Get MixAhead:</p><pre>git clone https://github.com/therarebluespark/mixassist.git ~/Music/mixahead</pre></div></div>
+      <div class="step"><div><p>Run it, then open <b>http://localhost:8765</b> and load tracks as usual:</p><pre>cd ~/Music/mixahead
+uv run app.py</pre></div></div>
+    </div>
+    <p class="fine">Using rekordbox? Run <code>uv run --with pyrekordbox app.py --rekordbox</code> instead. Full details are in the <a href="https://github.com/therarebluespark/mixassist#readme">README</a>.</p>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <h2 class="title">What works today</h2>
+    <p class="sub">MixAhead is in beta and tested on one setup so far. Please report what works on yours in <a href="https://github.com/therarebluespark/mixassist/issues">GitHub Issues</a>, including your controller.</p>
+    <div class="compat">
+      <div class="card"><h3><span class="ok">●</span> Serato DJ Pro / Serato DJ 4</h3><ul><li>Every feature, including cue and loop writing</li><li>Any controller or mixer that runs Serato</li><li>Tested on macOS with a Pioneer DDJ-1000SRT</li></ul></div>
+      <div class="card"><h3><span class="part">●</span> rekordbox 6 / 7</h3><ul><li>Suggestions, transitions, playlists and history</li><li>No cue writing (Serato's cue format only)</li><li>Timing tips need a Serato beatgrid in the file</li></ul></div>
+    </div>
+    <p class="fine">MixAhead only reads your library. It never changes your library or crates, and changes track files only when you write cues yourself. Back up your music before writing cues.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>MixAhead · MIT licensed · Not affiliated with Serato or Pioneer DJ.</span>
+    <span><a href="https://github.com/therarebluespark/mixassist">GitHub</a> · <a href="https://github.com/therarebluespark/mixassist/issues">Report an issue</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

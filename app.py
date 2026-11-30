@@ -2,7 +2,7 @@
 # requires-python = ">=3.9"
 # dependencies = ["mutagen", "numpy"]
 # ///
-"""Mix Assistant — live next-track and transition suggestions for Serato DJ.
+"""MixAhead — live next-track and transition suggestions for Serato DJ.
 
 Run on the laptop that runs Serato:
     uv run app.py                        # uses ~/Music/_Serato_
@@ -582,10 +582,10 @@ def main():
             ip = socket.gethostbyname(socket.gethostname())
         except OSError:
             ip = "localhost"
-        print(f"Mix Assistant running: http://localhost:{args.port}  (tablet: http://{ip}:{args.port})")
+        print(f"MixAhead running: http://localhost:{args.port}  (tablet: http://{ip}:{args.port})")
         print("Anyone on this network can open it and write cues. Leave out --lan on shared Wi-Fi.")
     else:
-        print(f"Mix Assistant running: http://localhost:{args.port}  (for a phone or tablet, restart with --lan)")
+        print(f"MixAhead running: http://localhost:{args.port}  (for a phone or tablet, restart with --lan)")
     bind = "0.0.0.0" if args.lan else "127.0.0.1"
     ThreadingHTTPServer((bind, args.port), make_handler(state, args.lan)).serve_forever()
 

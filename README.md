@@ -1,4 +1,6 @@
-# Mix Assistant for Serato DJ and rekordbox
+# MixAhead for Serato DJ and rekordbox
+
+**Website: [mixahead.app](https://mixahead.app)**
 
 A live helper that watches what you load in Serato and suggests the next track plus
 step-by-step transition instructions. It runs beside Serato and reads Serato's library and history.
@@ -24,15 +26,15 @@ You need a Mac with Serato installed and [Homebrew](https://brew.sh).
    brew install uv ffmpeg
    ```
 
-2. Get the app: on [GitHub](https://github.com/therarebluespark/mixassist) press **Code → Download ZIP** and unzip it into `~/Music/mixassist`,
-   or run `git clone https://github.com/therarebluespark/mixassist.git ~/Music/mixassist`.
+2. Get the app: on [GitHub](https://github.com/therarebluespark/mixassist) press **Code → Download ZIP** and unzip it into `~/Music/mixahead`,
+   or run `git clone https://github.com/therarebluespark/mixassist.git ~/Music/mixahead`.
 
 ## Run it
 
 1. Open Terminal and run:
 
    ```
-   cd ~/Music/mixassist
+   cd ~/Music/mixahead
    uv run app.py
    ```
 
@@ -54,7 +56,7 @@ on your own Wi-Fi, never at a venue or on public Wi-Fi.
 Start it with:
 
 ```
-cd ~/Music/mixassist
+cd ~/Music/mixahead
 uv run --with pyrekordbox app.py --rekordbox
 ```
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mix Assistant</title>
+<title>MixAhead</title>
 <style>
   :root { --bg:#0e0f12; --panel:#181a1f; --line:#2a2d35; --text:#e8e9ec; --dim:#8b8f99;
           --accent:#ff6a2b; --good:#3ecf8e; --ok:#e5c34b; --bad:#ff5a5f; }
@@ -96,7 +96,7 @@
 </head>
 <body>
 <header>
-  <h1>Mix Assistant</h1>
+  <h1>MixAhead</h1>
   <div class="seg" id="dir">
     <button data-d="cool">Cool down</button><button data-d="maintain">Maintain</button><button data-d="build">Build</button>
   </div>
@@ -299,7 +299,7 @@ async function floatPanel() {
   if (!window.documentPictureInPicture) return plain();
   let pip;
   try { pip = await documentPictureInPicture.requestWindow(size); } catch (e) { return plain(); }
-  pip.document.title = "Mix Assistant";
+  pip.document.title = "MixAhead";
   pip.document.body.style.cssText = "margin:0;background:#0e0f12";
   const frame = pip.document.createElement("iframe");  // keeps its own timers, so it updates while the main tab is hidden
   frame.src = location.origin + "/?compact";
