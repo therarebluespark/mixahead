@@ -20,7 +20,9 @@ or loops yourself (see [Cue points](#cue-points)).
 
 You need a Mac with Serato installed and [Homebrew](https://brew.sh).
 
-1. Install `uv` (runs the app and fetches its Python packages) and `ffmpeg` (needed for cue points):
+The commands below go in **Terminal**: press **⌘ Space**, type **Terminal** and press Return, then paste each command and press Return.
+
+1. In Terminal, install `uv` (runs the app and fetches its Python packages) and `ffmpeg` (needed for cue points):
 
    ```
    brew install uv ffmpeg

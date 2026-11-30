@@ -26,7 +26,12 @@
   nav .links a { color:var(--dim); text-decoration:none; }
   nav .links a:hover { color:var(--text); }
 
-  .hero { display:grid; grid-template-columns:1.05fr 1fr; gap:48px; align-items:center; padding:56px 0 80px; }
+  .hero { max-width:760px; margin:0 auto; text-align:center; padding:56px 0 48px; }
+  .hero .lede { margin-left:auto; margin-right:auto; }
+  .hero .cta { justify-content:center; }
+  .shot { margin:0 0 88px; }
+  .shot img { display:block; width:100%; height:auto; border-radius:14px; border:1px solid var(--line); box-shadow:0 30px 90px #000a; }
+  .shot figcaption { color:var(--dim); font-size:14px; text-align:center; margin-top:14px; }
   .tag { display:inline-block; font-size:13px; color:var(--accent); border:1px solid #ff6a2b55; border-radius:99px; padding:3px 12px; margin-bottom:18px; }
   h1 { font-size:clamp(36px, 5.4vw, 58px); line-height:1.05; letter-spacing:-.02em; margin:0 0 18px; }
   h1 em { font-style:normal; color:var(--accent); }
@@ -37,33 +42,6 @@
   .btn.ghost { border:1px solid var(--line); color:var(--text); }
   .btn:hover { filter:brightness(1.1); }
   .fine { color:var(--dim); font-size:14px; margin-top:14px; }
-
-  /* app mock */
-  .mock { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow:0 30px 80px #0008; font-size:14px; line-height:1.4; }
-  .mock .bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
-  .mock .bar b { font-size:14px; }
-  .seg { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden; font-size:12px; }
-  .seg span { padding:4px 9px; color:var(--dim); }
-  .seg span.on { background:var(--accent); color:#000; font-weight:600; }
-  .decks { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
-  .deck { border:1px solid var(--line); border-radius:9px; padding:8px; }
-  .deck.onair { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
-  .lbl { font-size:10px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; }
-  .onair .lbl { color:var(--accent); }
-  .t { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .chips { display:flex; gap:5px; margin-top:5px; flex-wrap:wrap; }
-  .chip { font-size:11px; padding:1px 7px; border-radius:99px; background:#23262d; }
-  .chip.key { background:var(--key); }
-  .h2 { font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); margin:4px 0 6px; }
-  .sugg { display:flex; gap:9px; align-items:center; padding:7px 0; border-top:1px solid var(--line); }
-  .sugg:first-of-type { border-top:0; }
-  .score { min-width:36px; height:36px; border-radius:9px; display:grid; place-items:center; font-weight:700; color:#000; font-size:14px; }
-  .grow { flex:1; min-width:0; }
-  .recipe { background:var(--panel2); border-radius:8px; padding:9px 10px; margin:2px 0 6px 45px; font-size:13px; }
-  .recipe .style { color:var(--accent); font-weight:600; margin-bottom:3px; }
-  .recipe ol { margin:0; padding-left:18px; }
-  .strip { display:flex; height:8px; border-radius:3px; overflow:hidden; margin-top:6px; }
-  .strip i { display:block; }
 
   section.block { padding:72px 0; border-top:1px solid var(--line); }
   h2.title { font-size:clamp(28px, 3.6vw, 38px); letter-spacing:-.01em; margin:0 0 12px; }
@@ -77,6 +55,7 @@
   .steps { counter-reset:s; display:grid; gap:14px; max-width:720px; }
   .step { display:flex; gap:16px; align-items:flex-start; }
   .step::before { counter-increment:s; content:counter(s); flex:none; width:30px; height:30px; border-radius:50%; background:var(--accent); color:#000; font-weight:700; display:grid; place-items:center; font-size:15px; margin-top:2px; }
+  .step > div { min-width:0; flex:1; }
   .step p { margin:0 0 8px; }
   pre { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:0; overflow-x:auto; font:14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color:#dfe1e6; }
 
@@ -90,7 +69,8 @@
   footer a { color:var(--dim); }
 
   @media (max-width: 860px) {
-    .hero { grid-template-columns:1fr; padding:28px 0 56px; gap:36px; }
+    .hero { padding:28px 0 32px; }
+    .shot { margin-bottom:56px; }
     .grid, .compat { grid-template-columns:1fr; }
     nav .links a.opt { display:none; }
     section.block { padding:52px 0; }
@@ -121,27 +101,13 @@
       <p class="fine">Works with any controller, because it reads your DJ software's files and never talks to the hardware.</p>
     </div>
 
-    <div class="mock" aria-label="Example of the MixAhead screen">
-      <div class="bar"><b>MixAhead</b><span class="seg"><span>Cool down</span><span>Maintain</span><span class="on">Build</span></span></div>
-      <div class="decks">
-        <div class="deck onair"><div class="lbl">Deck 1 · on air</div><div class="t">Midnight Driver</div><div class="chips"><span class="chip">124 BPM</span><span class="chip key">8A</span><span class="chip">Deep House</span></div></div>
-        <div class="deck"><div class="lbl">Deck 2 · cueing</div><div class="t">Glass Corridors</div><div class="chips"><span class="chip">125 BPM</span><span class="chip key">9A</span></div></div>
-      </div>
-      <div class="h2">Next up</div>
-      <div class="sugg"><div class="score" style="background:var(--good)">94</div><div class="grow"><div class="t">Glass Corridors</div><div class="chips"><span class="chip">125</span><span class="chip key">9A</span><span class="chip">in Peak Time</span></div></div></div>
-      <div class="recipe">
-        <div class="style">Long blend + bass swap</div>
-        <ol>
-          <li>Start at hot cue <b>Intro</b> when Deck 1 hits its 2nd breakdown</li>
-          <li>Bring the fader up over 32 bars, low EQ off</li>
-          <li>Swap the bass on the drop at 4:48</li>
-        </ol>
-        <div class="strip"><i style="flex:2;background:#3a3f4a"></i><i style="flex:3;background:#ff6a2b99"></i><i style="flex:1.4;background:#5b4a8c"></i><i style="flex:3;background:#ff6a2b"></i><i style="flex:1.6;background:#3a3f4a"></i></div>
-      </div>
-      <div class="sugg"><div class="score" style="background:var(--good)">88</div><div class="grow"><div class="t">Low Orbit</div><div class="chips"><span class="chip">126</span><span class="chip key">8A</span></div></div></div>
-      <div class="sugg"><div class="score" style="background:var(--ok)">76</div><div class="grow"><div class="t">Paper Satellites</div><div class="chips"><span class="chip">122</span><span class="chip key">7A</span></div></div></div>
-    </div>
   </header>
+
+  <figure class="shot">
+    <a href="screenshot.jpg"><img src="screenshot.jpg" width="1360" height="860"
+         alt="MixAhead during a real set: the deck on air and the decks cueing on the left, ranked next-track suggestions on the right, with the top one opened to show its long-blend transition steps"></a>
+    <figcaption>The real app, replaying a set from Serato's history. The top suggestion is opened to show its transition steps.</figcaption>
+  </figure>
 </div>
 
 <section class="block" id="features">
@@ -162,11 +128,11 @@
 <section class="block" id="install">
   <div class="wrap">
     <h2 class="title">Install in two minutes</h2>
-    <p class="sub">You need a Mac with Serato DJ or rekordbox, and <a href="https://brew.sh">Homebrew</a>.</p>
+    <p class="sub">You need a Mac with Serato DJ or rekordbox, and <a href="https://brew.sh">Homebrew</a>. Every command below goes in <b>Terminal</b>: press <b>⌘ Space</b>, type <b>Terminal</b> and press Return. Paste each command into the Terminal window and press Return.</p>
     <div class="steps">
-      <div class="step"><div><p>Install <code>uv</code> and <code>ffmpeg</code>:</p><pre>brew install uv ffmpeg</pre></div></div>
+      <div class="step"><div><p>In Terminal, install <code>uv</code> and <code>ffmpeg</code>:</p><pre>brew install uv ffmpeg</pre></div></div>
       <div class="step"><div><p>Get MixAhead:</p><pre>git clone https://github.com/therarebluespark/mixahead.git ~/Music/mixahead</pre></div></div>
-      <div class="step"><div><p>Run it, then open <b>http://localhost:8765</b> and load tracks as usual:</p><pre>cd ~/Music/mixahead
+      <div class="step"><div><p>Run it, then open <b>http://localhost:8765</b> in your browser and load tracks in Serato as usual. Leave the Terminal window open while you play; press <b>Ctrl+C</b> in it to stop MixAhead.</p><pre>cd ~/Music/mixahead
 uv run app.py</pre></div></div>
     </div>
     <p class="fine">Using rekordbox? Run <code>uv run --with pyrekordbox app.py --rekordbox</code> instead. Full details are in the <a href="https://github.com/therarebluespark/mixahead#readme">README</a>.</p>
