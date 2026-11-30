@@ -31,7 +31,7 @@ except ImportError as e:
     MISSING = e.name
 
 SUPPORTED = (".mp3", ".aif", ".aiff")
-SLOTS = 8           # hot cues on the DDJ-1000SRT
+SLOTS = 8           # Serato's hot cue slots
 LEGACY_SLOTS = 5    # hot cues that 'Serato Markers_' can hold
 LOOP_SLOTS = 8      # saved loops
 LOOP_COLOR = "27aae1"  # the blue Serato gives a new saved loop

@@ -1,13 +1,14 @@
-# Mix Assistant for Serato DJ (DDJ-1000SRT)
+# Mix Assistant for Serato DJ
 
 A live helper that watches what you load in Serato and suggests the next track plus
 step-by-step transition instructions. It runs beside Serato and reads Serato's library and history.
 It never changes your library or crates. It changes your track files only when you write cue points
 or loops yourself (see [Cue points](#cue-points)).
 
-> **Beta.** Built and tested on one setup: macOS, Serato DJ Pro / Serato DJ 4 and a Pioneer
-> DDJ-1000SRT. Other controllers should work for suggestions, but the transition steps name the
-> DDJ-1000SRT's controls. Please report what works and what doesn't in GitHub Issues.
+> **Beta.** Works with any controller or mixer that runs Serato DJ, because it reads Serato's files
+> and never talks to the hardware. Tested so far on one setup: macOS, Serato DJ Pro / Serato DJ 4 and a
+> Pioneer DDJ-1000SRT. rekordbox, Traktor and VirtualDJ aren't supported. Please report what works and
+> what doesn't in GitHub Issues, including your controller.
 >
 > **Back up your music before writing cues.** The app keeps its own backup of every cue and loop
 > it changes and has **Undo**, but a copy of your library is the real safety net.
@@ -130,7 +131,7 @@ The **Cool down / Maintain / Build** switch steers suggestions slower, equal or 
 
 - **Playhead position isn't known.** Serato's history records when a track was *loaded*, not where
   the playhead is, so "since load" and "left (est.)" are approximate. Next step: read the
-  DDJ-1000SRT's MIDI (on macOS several apps can listen to the same controller) to pick up
+  controller's MIDI (on macOS several apps can listen to the same controller) to pick up
   play/pause, channel faders and crossfader. That fixes the on-air guess and timing.
 - Tracks Serato hasn't analysed (no BPM) are never suggested. Analyse your whole library in Serato
   first (drag the folders onto *Analyze Files*).

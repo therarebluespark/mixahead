@@ -179,7 +179,7 @@ def suggest(current, library, played_paths, direction="maintain", limit=8, same_
 
 
 def recipe(cur, nxt, key_score, pct, placed=False):
-    """Step-by-step transition advice for the DDJ-1000SRT. placed: mix_timing says where, so don't guess."""
+    """Step-by-step transition advice for any Serato controller. placed: mix_timing says where, so don't guess."""
     bpm = cur.get("bpm") or nxt.get("bpm") or 120
     fam_a, fam_b = family(cur), family(nxt)
     clash = key_score < 0.5
@@ -191,9 +191,9 @@ def recipe(cur, nxt, key_score, pct, placed=False):
         style = "Echo-out cut"
         steps = [
             "Cue the next track on its first downbeat or a strong vocal hook (hot cue 1).",
-            f"Near the end of a phrase in the playing track, turn on Beat FX ECHO at 1/2 beat on the outgoing channel.",
+            f"Near the end of a phrase in the playing track, turn on an Echo at 1/2 beat on the outgoing channel (Serato's FX or your mixer's beat FX).",
             "On the last beat of the phrase, slam the outgoing channel fader down and drop the new track on the 1.",
-            "Turn ECHO off after 2 bars, so it trails out instead of cutting.",
+            "Turn the Echo off after 2 bars, so it trails out instead of cutting.",
         ]
         if big_jump:
             steps.insert(0, f"Tempo jump of {pct:+.1f}% — don't beatmatch. Let the echo cover the change.")
@@ -205,14 +205,14 @@ def recipe(cur, nxt, key_score, pct, placed=False):
             "Bring the channel fader up with LOW EQ fully cut on the incoming track.",
             "Swap the bass at the point above: low EQ in on the new track, out on the old." if placed else
             f"After 16 bars (≈{s16}s) swap the bass: low EQ in on the new track, out on the old, on a phrase boundary.",
-            "Over the next 16 bars, ease the outgoing track out with the FILTER knob (high-pass), then the fader.",
+            "Over the next 16 bars, ease the outgoing track out with the filter knob (high-pass), then the fader.",
         ]
     elif clash:
         style = "Key-safe filter mix"
         steps = [
             "Keys clash — keep the overlap short (8 bars max) and avoid overlapping melodies or vocals.",
             "Mix the new track in from a drums-only intro or loop a percussive 4-bar section (Auto Loop 4).",
-            "High-pass the outgoing track with the FILTER knob while bringing the new one in.",
+            "High-pass the outgoing track with the filter knob while bringing the new one in.",
             "Option: Pitch 'n Time key shift on the incoming deck to a compatible key if the vocals sound off.",
         ]
     else:
@@ -344,7 +344,7 @@ def tension_tips(m, direction="maintain", limit=6):
         ms, spot = p["ms"], _spot(p)
         if p["kind"] == "Drop":
             add("raise", max(ms - 8 * bar, 0), f"8 bars before {spot}",
-                "Sweep the FILTER towards high-pass, then pull LOW EQ out for the last 2 bars. "
+                "Sweep the filter towards high-pass, then pull LOW EQ out for the last 2 bars. "
                 "Put both back exactly on the drop.")
             add("lower", ms, f"From {spot}",
                 "Hold LOW EQ down and bring it back over 4 bars, so the drop rolls in instead of hitting.")
@@ -357,7 +357,7 @@ def tension_tips(m, direction="maintain", limit=6):
         elif p["kind"] == "Lift":
             add("raise", ms, f"At {spot}", "Turn HI EQ up a touch just before it, so the lift feels bigger.")
         elif p["kind"] == "Mix Out":
-            add("lower", ms, f"From {spot}", "Ease the FILTER towards low-pass over 16 bars to take the edge off.")
+            add("lower", ms, f"From {spot}", "Ease the filter towards low-pass over 16 bars to take the edge off.")
         elif p["kind"] == "Outro":
             add("raise", max(ms - 8 * bar, 0), f"8 bars before {spot}",
                 "Bring the next track's hats in with LOW EQ cut, so energy doesn't dip as this one thins out.")
