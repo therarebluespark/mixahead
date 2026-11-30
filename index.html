@@ -110,12 +110,12 @@
 <main>
   <div>
     <section>
-      <h2>Decks <span class="muted" style="text-transform:none;letter-spacing:0">— tap the one on air if the guess is wrong</span></h2>
+      <h2>Decks <span class="muted" id="deckhint" style="text-transform:none;letter-spacing:0">— tap the one on air if the guess is wrong</span></h2>
       <div class="decks" id="decks"></div>
       <h2>Now playing</h2>
       <div class="now" id="now"><div class="empty">Waiting for Serato… load a track.</div></div>
     </section>
-    <section style="margin-top:16px">
+    <section style="margin-top:16px" id="crateSection">
       <h2>Cues &amp; loops for a whole crate</h2>
       <div class="cueact"><select class="cuebtn" id="crate" style="max-width:100%"><option>Loading crates…</option></select>
         <select class="cuebtn" id="incl"><option value="both">Cues and loops</option><option value="cues">Cues only</option><option value="loops">Loops only</option></select>
@@ -155,7 +155,9 @@ const mmss = s => s == null ? "–" : `${s < 0 ? "-" : ""}${Math.floor(Math.abs(
 const scoreColor = s => s >= 80 ? "var(--good)" : s >= 60 ? "var(--ok)" : "var(--bad)";
 
 const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
-const cueButton = t => t.path && !t.path.includes("://")
+let SOURCE = "serato";  // or "rekordbox": no decks in its history, and cue writing is off
+const appName = () => SOURCE === "rekordbox" ? "rekordbox" : "Serato";
+const cueButton = t => SOURCE === "serato" && t.path && !t.path.includes("://")
   ? `<button class="cuebtn ${cueOpen.has(t.path) ? "on" : ""}" data-cue="${esc(t.path)}">Cues &amp; loops</button>` : "";
 
 function cuePanel(path) {
@@ -200,7 +202,7 @@ function miniLine(m) {
 function tensionPanel(st) {
   const m = st.current_map;
   if (!m || m.status === "none") return "";
-  if (m.status === "cloud") return `<div class="tips muted"><h3>Tension</h3>This track is in OneDrive only. Load it in Serato and the tips will appear.</div>`;
+  if (m.status === "cloud") return `<div class="tips muted"><h3>Tension</h3>This track is in OneDrive only. Load it in ${appName()} and the tips will appear.</div>`;
   if (!st.tension.length) return "";
   return `<div class="tips"><h3>Tension — by track time</h3>${st.tension.map(tipLine).join("")}</div>
     ${st.loops.length ? `<div class="tips"><h3>Loops — by track time</h3>${st.loops.map(tipLine).join("")}</div>` : ""}`;
@@ -214,7 +216,7 @@ const recipeBox = s => `<div class="recipe"><div class="style">${esc(s.recipe.st
 // The small view: only what Serato's own screen doesn't show.
 function compactView(st) {
   const c = st.current;
-  if (!c) return `<div class="empty">Waiting for Serato… load a track.</div>`;
+  if (!c) return `<div class="empty">Waiting for ${appName()}… play a track.</div>`;
   const top = st.suggestions.slice(0, 3), pick = top.find(s => open.has(s.track.path)) || top[0];
   const decks = Object.entries(st.decks).map(([n, d]) =>
     `<button class="${d.onair ? "on" : ""}" onclick="set('onair=${n}')">${n}</button>`).join("");
@@ -342,6 +344,9 @@ document.addEventListener("change", e => {
 
 function render(st) {
   cueJobs = st.cues || {};
+  SOURCE = st.source || "serato";
+  if ($("#crateSection")) $("#crateSection").hidden = SOURCE !== "serato";
+  if ($("#deckhint")) $("#deckhint").hidden = SOURCE !== "serato";
   document.querySelectorAll("#dir button").forEach(b => b.classList.toggle("on", b.dataset.d === st.direction));
   $("#fam").checked = st.same_family;
   if ($("#from").value !== st.crate_pick && [...$("#from").options].some(o => o.value === st.crate_pick)) $("#from").value = st.crate_pick;
@@ -361,18 +366,22 @@ function render(st) {
     <div class="deck ${d.onair ? "onair" : ""}" onclick="set('onair=${n}')">
       <div class="lbl">Deck ${n}${d.onair ? " · on air" : " · cueing"}</div>
       <div class="title">${esc(d.title)}</div><div class="muted">${esc(d.artist)}</div>${chips(d)}
-    </div>`).join("") : `<div class="muted">No decks loaded.</div>`;
+    </div>`).join("") : `<div class="muted">${SOURCE === "rekordbox"
+      ? "rekordbox doesn't record decks, so the newest track in its history counts as on air."
+      : "No decks loaded."}</div>`;
 
   const c = st.current, tm = st.timing || {};
   if (c) {
     $("#now").innerHTML = `<div class="title">${esc(c.title)}</div><div class="muted">${esc(c.artist)}</div>${chips(c)}
       <div class="timing">
-        <div class="stat"><b>${mmss(tm.elapsed)}</b><span>since load</span></div>
+        <div class="stat"><b>${mmss(tm.elapsed)}</b><span>${SOURCE === "rekordbox" ? "since logged" : "since load"}</span></div>
         <div class="stat"><b>${mmss(tm.remaining)}</b><span>left (est.)</span></div>
         <div class="stat"><b>${tm.phrase16 ? tm.phrase16 + "s" : "–"}</b><span>16 bars</span></div>
       </div>
       ${miniLine(st.current_map)}
       <div class="cueact">${cueButton(c)}</div>${cuePanel(c.path)}${tensionPanel(st)}`;
+  } else {
+    $("#now").innerHTML = `<div class="empty">Waiting for ${appName()}… play a track.</div>`;
   }
 
   $("#sugg").innerHTML = st.suggestions.length ? st.suggestions.map((s, i) => {

@@ -8,6 +8,7 @@ Run on the laptop that runs Serato:
     uv run app.py                        # uses ~/Music/_Serato_
     uv run app.py --serato /Volumes/USB/_Serato_
     uv run app.py --replay path/to/1234.session    # practise / test with an old set
+    uv run --with pyrekordbox app.py --rekordbox   # rekordbox 6/7 instead of Serato (beta)
 
 Then open http://localhost:8765. Add --lan to use it from a tablet or phone on the same Wi-Fi.
 Suggestions need only the standard library (plain python3 works). Cue points need numpy,
@@ -26,6 +27,7 @@ from urllib.parse import parse_qs, urlparse
 
 import cues
 import engine
+import rekordbox
 import serato
 
 HERE = Path(__file__).parent
@@ -34,9 +36,11 @@ MAP_VERSION = 3  # raise when analysis changes, so old results are redone
 
 
 class State:
-    def __init__(self, serato_dirs, replay=None, master_db=None):
+    def __init__(self, serato_dirs, replay=None, master_db=None, src=serato):
         self.serato_dirs = serato_dirs
-        self.master_db = master_db  # Serato 4 library; None for Serato 3 and older
+        self.master_db = master_db  # Serato 4 or rekordbox library; None for Serato 3 and older
+        self.src = src              # the module that reads master_db: serato or rekordbox
+        self.cue_writing = src is serato  # cues go into Serato's tags, which rekordbox doesn't read
         self.replay = replay        # a .session file, or a Serato 4 session id
         self.replay_pos = 1
         self.direction = "maintain"
@@ -60,7 +64,7 @@ class State:
         """Database tracks, enriched with BPM/key/genre Serato wrote into past history sessions."""
         by_path = {}
         if self.master_db:
-            for t in serato.read_assets(self.master_db):
+            for t in self.src.read_assets(self.master_db):
                 by_path.setdefault(engine.norm_path(t["path"]), t)
         for d in self.serato_dirs:
             if (d / "database V2").exists():
@@ -79,7 +83,7 @@ class State:
                         t["seconds"] = serato._length_to_seconds(e["length"])
         if self.master_db:
             try:
-                for path, names in serato.read_crates(self.master_db).items():
+                for path, names in self.src.read_crates(self.master_db).items():
                     t = by_path.get(engine.norm_path(path))
                     if t:
                         t["crates"] = names
@@ -103,12 +107,12 @@ class State:
             if self.replay:
                 sid, label = self.replay, str(self.replay)
             else:
-                latest = serato.latest_db_session(self.master_db)
+                latest = self.src.latest_db_session(self.master_db)
                 if not latest:
                     return [], None
                 sid, label = latest[0], f"{latest[0]} ({latest[1]})"
             # cheap enough to re-read on every poll; new loads land here immediately
-            self._session_cache = (sid, 0, serato.read_db_session(self.master_db, sid))
+            self._session_cache = (sid, 0, self.src.read_db_session(self.master_db, sid))
         else:
             f = self.session_file()
             if not f:
@@ -143,10 +147,12 @@ class State:
                 self.onair_override = None  # a new track was loaded on that deck
         if current is None:
             current = self._guess_onair(decks, entries)
-        played = {engine.norm_path(e.get("path")) for e in entries
-                  if e.get("played") or (e.get("playtime") or 0) > 45}
+        played_entries = [e for e in entries if e.get("played") or (e.get("playtime") or 0) > 45]
+        played = {engine.norm_path(e.get("path")) for e in played_entries}
+        played_idents = {engine.ident(self.lookup(e)) for e in played_entries}
         result = {
             "session": label,
+            "source": "rekordbox" if self.src is rekordbox else "serato",
             "replay": bool(self.replay),
             "replay_pos": self.replay_pos,
             "replay_total": len(self._session_cache[2]),
@@ -176,7 +182,8 @@ class State:
                 else:
                     result["crate_note"] = "The playing track isn't in a crate, so this is every track."
             result["suggestions"] = engine.suggest(cur, pool, played, self.direction,
-                                                   same_family_only=self.same_family, maps=self.maps)
+                                                   same_family_only=self.same_family, maps=self.maps,
+                                                   played_idents=played_idents)
             result["current_map"] = self.maps.get(cur.get("path"))
             result["tension"] = engine.tension_tips(self.maps.get(cur.get("path")), self.direction)
             result["loops"] = engine.loop_tips(self.maps.get(cur.get("path")), self.direction)
@@ -222,14 +229,16 @@ class State:
     def on_deck(self, path):
         """True while Serato has this track loaded. It may rewrite the tags when it unloads."""
         if self.master_db:
-            latest = serato.latest_db_session(self.master_db)
-            entries = serato.read_db_session(self.master_db, latest[0]) if latest else []
+            latest = self.src.latest_db_session(self.master_db)
+            entries = self.src.read_db_session(self.master_db, latest[0]) if latest else []
         else:
             entries = self.entries()[0]
         return any(e.get("path") == path and not e.get("end") for e in serato.deck_state(entries).values())
 
     def cue_action(self, action, path, slots=(), loop_slots=()):
         """Start an analysis, or write or undo a track's cues. Progress shows up in cue_jobs."""
+        if not self.cue_writing:
+            return {"error": "Cue points are written in Serato's format, so they're off in rekordbox mode."}
         if path not in self._exact_paths and not any(e.get("path") == path for e in self.entries()[0]):
             return {"error": "Unknown track."}  # library, or loaded since the app started
         with self._cue_lock:
@@ -261,7 +270,7 @@ class State:
     def crate_list(self):
         if not self.master_db:
             return []
-        return [{"name": n, "count": len(p)} for n, p in serato.crate_tracks(self.master_db).items()]
+        return [{"name": n, "count": len(p)} for n, p in self.src.crate_tracks(self.master_db).items()]
 
     def _crate_view(self):
         j = self.crate_job
@@ -281,8 +290,10 @@ class State:
             return {"ok": True}
         if busy:
             return {"error": "Still working on the last crate. Stop it first."}
+        if not self.cue_writing:
+            return {"error": "Cue points are written in Serato's format, so they're off in rekordbox mode."}
         if action == "analyze":
-            paths = serato.crate_tracks(self.master_db).get(crate) if self.master_db else None
+            paths = self.src.crate_tracks(self.master_db).get(crate) if self.master_db else None
             if paths is None:
                 return {"error": "Crate not found."}
             include = include if include in ("both", "cues", "loops") else "both"
@@ -538,20 +549,31 @@ def main():
     ap.add_argument("--replay", help="step through an old set instead of the live one: "
                                      "a .session file, or a Serato 4 session number")
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--rekordbox", action="store_true",
+                    help="follow rekordbox 6/7 instead of Serato (beta; run with 'uv run --with pyrekordbox')")
     ap.add_argument("--lan", action="store_true",
                     help="also allow phones and tablets on the same network (anyone on it can open the page)")
     args = ap.parse_args()
-    dirs = [p for p in (args.serato or [serato.default_serato_dir()]) if p.exists()]
-    master_db = serato.default_master_db()
-    master_db = master_db if master_db.exists() else None
-    if not dirs and not master_db:
-        raise SystemExit("No _Serato_ folder found. Pass it with --serato /path/to/_Serato_")
+    src = rekordbox if args.rekordbox else serato
     replay = args.replay
-    if replay:
-        replay = int(replay) if replay.isdigit() and master_db else Path(replay)
-    if master_db:
-        print(f"Serato 4 library: {master_db}")
-    state = State(dirs, replay, master_db)
+    if args.rekordbox:
+        dirs, master_db = [], rekordbox.default_master_db()
+        if not master_db.exists():
+            raise SystemExit(f"No rekordbox library at {master_db}. Open rekordbox once first.")
+        if rekordbox.MISSING:
+            raise SystemExit("rekordbox mode needs pyrekordbox. Start it with: uv run --with pyrekordbox app.py --rekordbox")
+        print(f"rekordbox library: {master_db} (read from a copy)")
+    else:
+        dirs = [p for p in (args.serato or [serato.default_serato_dir()]) if p.exists()]
+        master_db = serato.default_master_db()
+        master_db = master_db if master_db.exists() else None
+        if not dirs and not master_db:
+            raise SystemExit("No _Serato_ folder found. Pass it with --serato /path/to/_Serato_")
+        if replay:
+            replay = int(replay) if replay.isdigit() and master_db else Path(replay)
+        if master_db:
+            print(f"Serato 4 library: {master_db}")
+    state = State(dirs, replay, master_db, src)
     threading.Thread(target=state.cue_loop, daemon=True).start()
     if not cues.MISSING:
         threading.Thread(target=state.map_loop, daemon=True).start()

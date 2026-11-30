@@ -1,4 +1,4 @@
-# Mix Assistant for Serato DJ
+# Mix Assistant for Serato DJ and rekordbox
 
 A live helper that watches what you load in Serato and suggests the next track plus
 step-by-step transition instructions. It runs beside Serato and reads Serato's library and history.
@@ -7,8 +7,9 @@ or loops yourself (see [Cue points](#cue-points)).
 
 > **Beta.** Works with any controller or mixer that runs Serato DJ, because it reads Serato's files
 > and never talks to the hardware. Tested so far on one setup: macOS, Serato DJ Pro / Serato DJ 4 and a
-> Pioneer DDJ-1000SRT. rekordbox, Traktor and VirtualDJ aren't supported. Please report what works and
-> what doesn't in GitHub Issues, including your controller.
+> Pioneer DDJ-1000SRT. rekordbox 6/7 works too, with fewer features: see [rekordbox](#rekordbox-beta).
+> Traktor and VirtualDJ aren't supported. Please report what works and what doesn't in GitHub Issues,
+> including your controller.
 >
 > **Back up your music before writing cues.** The app keeps its own backup of every cue and loop
 > it changes and has **Undo**, but a copy of your library is the real safety net.
@@ -47,6 +48,31 @@ You need a Mac with Serato installed and [Homebrew](https://brew.sh).
 Start it with `uv run app.py --lan` and open the address Terminal prints on a device on the same Wi-Fi.
 Anyone on that network can then open the page and write cues to your files, so only use `--lan`
 on your own Wi-Fi, never at a venue or on public Wi-Fi.
+
+## rekordbox (beta)
+
+Start it with:
+
+```
+cd ~/Music/mixassist
+uv run --with pyrekordbox app.py --rekordbox
+```
+
+Then open http://localhost:8765 and play as usual in rekordbox's Performance mode. The app reads
+rekordbox's library, playlists (in the **from** menu) and history.
+
+- rekordbox encrypts its library. [pyrekordbox](https://github.com/dylanljones/pyrekordbox) unlocks it.
+  A rekordbox update can break that until pyrekordbox catches up.
+- The app never opens rekordbox's own file. Each time it changes, the app copies it to
+  `~/Library/Caches/mixassist/rekordbox` and reads the copy.
+- rekordbox adds a track to its history a little after it starts playing, not when you load it.
+  So the app moves on to a new track shortly after you bring it in, and its "since logged" clock
+  starts then, not at the load.
+- rekordbox doesn't record decks, so the newest track in its history counts as on air.
+- **Cues & loops** are off: the app writes Serato's cue format, which rekordbox doesn't read.
+- Mix timing and tension tips need a Serato beatgrid in the file, so they only appear for tracks
+  Serato has analysed. Other tracks get generic advice.
+- Tested with rekordbox 7.2 on macOS.
 
 ## Practise with an old set
 

@@ -103,7 +103,7 @@ _FAMILIES = {
 
 
 def family(track):
-    text = " ".join([track.get("genre", ""), track.get("path", "")]).lower()
+    text = " ".join([track.get("genre") or "", track.get("path") or ""]).lower()
     for fam, words in _FAMILIES.items():
         if any(w in text for w in words):
             return fam
@@ -118,22 +118,29 @@ def bars_to_seconds(bars, bpm):
 
 # ---------- suggestions ----------
 
-def suggest(current, library, played_paths, direction="maintain", limit=8, same_family_only=False, maps=None):
-    """Best next tracks. maps holds track_map results by path; tracks without one get generic advice."""
+def ident(t):
+    """(title, artist), lowercased: the same song stored in two files has the same ident."""
+    return (t.get("title") or "").lower(), (t.get("artist") or "").lower()
+
+
+def suggest(current, library, played_paths, direction="maintain", limit=8, same_family_only=False, maps=None,
+            played_idents=()):
+    """Best next tracks. maps holds track_map results by path; tracks without one get generic advice.
+    played_idents skips other files of songs already played (see ident)."""
     maps = maps or {}
     cur_map = maps.get(current.get("path"))
     cur_bpm = current.get("bpm") or 0
     cur_fam = family(current)
     cur_path = norm_path(current.get("path"))
-    cur_ident = (current.get("title") or "").lower(), (current.get("artist") or "").lower()
+    skip = set(played_idents) | {ident(current)}
     out = []
     for t in library:
         if "_norm" not in t:  # per-track values cached on first use; the library has ~30k tracks
             t["_norm"], t["_family"], t["_song"] = norm_path(t.get("path")), family(t), is_song(t)
         if t["_norm"] in played_paths or t["_norm"] == cur_path:
             continue
-        if ((t.get("title") or "").lower(), (t.get("artist") or "").lower()) == cur_ident:
-            continue  # the playing song stored in another file
+        if ident(t) in skip:
+            continue  # the playing song, or one already played, stored in another file
         if not t.get("bpm") or not t["_song"]:
             continue
         fam = t["_family"]
@@ -154,10 +161,9 @@ def suggest(current, library, played_paths, direction="maintain", limit=8, same_
     out.sort(key=lambda s: (-s[0], s[1]))
     seen, unique = set(), []
     for score, _, t, ks, klabel, pct, tnote in out:  # same song stored in two folders shows once
-        ident = (t.get("title") or "").lower(), (t.get("artist") or "").lower()
-        if ident in seen:
+        if ident(t) in seen:
             continue
-        seen.add(ident)
+        seen.add(ident(t))
         how = recipe(current, t, ks, pct, placed=bool(_ready(cur_map)))
         next_map = maps.get(t["path"])
         how["timed"] = mix_timing(cur_map, next_map, how["style"], direction)
