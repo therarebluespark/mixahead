@@ -1,0 +1,11 @@
+# Personal dev notes and chat history: not for the public repo
+HANDOFF.md
+conversation-export.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store

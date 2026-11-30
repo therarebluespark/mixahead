@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mix Assistant</title>
+<style>
+  :root { --bg:#0e0f12; --panel:#181a1f; --line:#2a2d35; --text:#e8e9ec; --dim:#8b8f99;
+          --accent:#ff6a2b; --good:#3ecf8e; --ok:#e5c34b; --bad:#ff5a5f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 -apple-system, system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; margin:0 12px 0 0; letter-spacing:.02em; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { background:none; border:0; color:var(--dim); padding:7px 12px; font:inherit; cursor:pointer; }
+  .seg button.on { background:var(--accent); color:#000; font-weight:600; }
+  .muted { color:var(--dim); font-size:13px; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); gap:16px; padding:16px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); margin:0 0 10px; }
+  .decks { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .deck { border:1px solid var(--line); border-radius:10px; padding:10px; cursor:pointer; }
+  .deck.onair { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+  .deck .lbl { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; }
+  .deck.onair .lbl { color:var(--accent); }
+  .title { font-weight:600; }
+  .now .title { font-size:22px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .chip { font-size:12px; padding:2px 8px; border-radius:99px; background:#23262d; color:var(--text); }
+  .chip.key { background:#2b2340; }
+  .timing { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .stat { background:#111317; border-radius:8px; padding:8px; text-align:center; }
+  .stat b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
+  .stat span { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; }
+  .sugg { border-top:1px solid var(--line); padding:10px 0; }
+  .sugg:first-of-type { border-top:0; }
+  .row { display:flex; gap:10px; align-items:center; cursor:pointer; }
+  .score { min-width:42px; height:42px; border-radius:10px; display:grid; place-items:center; font-weight:700; color:#000; }
+  .grow { flex:1; min-width:0; }
+  .grow .title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .recipe { display:none; margin:10px 0 0 52px; }
+  .sugg.open .recipe { display:block; }
+  .recipe .style { color:var(--accent); font-weight:600; margin-bottom:4px; }
+  .recipe ol { margin:0; padding-left:20px; }
+  .recipe li { margin:3px 0; }
+  .hist div { padding:4px 0; border-top:1px solid var(--line); font-size:13px; }
+  .bad { color:var(--bad); } .good { color:var(--good); } .okc { color:var(--ok); }
+  .empty { color:var(--dim); padding:20px 0; text-align:center; }
+  .cuebtn { background:#23262d; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; }
+  .cuebtn.on { border-color:var(--accent); color:var(--accent); }
+  .cuebtn.go { background:var(--accent); border-color:var(--accent); color:#000; font-weight:600; }
+  .cuebtn:disabled { opacity:.5; cursor:default; }
+  .cuepanel { margin-top:10px; background:#111317; border-radius:8px; padding:10px; font-size:13px; }
+  .sugg .cuepanel { margin-left:52px; }
+  .cueline { position:relative; height:16px; background:#23262d; border-radius:4px; margin-bottom:8px; }
+  .cueline i { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; }
+  .cuerow { display:flex; gap:8px; align-items:center; padding:3px 0; cursor:pointer; }
+  .cuerow b { flex:1; font-weight:500; }
+  .dot { width:10px; height:10px; border-radius:3px; }
+  .cueact { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .cueline.mini { height:6px; margin:6px 0 0; }
+  .cueline.mini i { width:2px; }
+  .recipe h3, .tips h3 { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; margin:10px 0 4px; font-weight:600; }
+  .tip { display:flex; gap:8px; padding:3px 0; font-size:14px; }
+  .tip .way { flex:none; width:18px; text-align:center; font-weight:700; }
+  .way.raise { color:var(--accent); } .way.lower { color:#6aa8ff; } .way.hold { color:var(--dim); }
+  label.tog { display:inline-flex; gap:6px; align-items:center; color:var(--dim); font-size:13px; }
+  #compact { display:none; }
+  body.compact { font-size:13px; }
+  body.compact main, body.compact header > :not(#dir):not(#session), body.compact #session:not(.err) { display:none; }
+  body.compact header { padding:8px; gap:6px; border:0; }
+  body.compact #dir { display:flex; width:100%; }
+  body.compact #dir button { flex:1; padding:5px 0; }
+  body.compact #compact { display:block; padding:0 8px 8px; }
+  body.compact .tip { font-size:13px; }
+  body.compact .sugg { padding:6px 0; }
+  body.compact .score { min-width:30px; height:30px; border-radius:7px; font-size:12px; }
+  body.compact .recipe { margin:6px 0 0; }
+  body.compact .sugg .cuepanel { margin-left:0; }
+  body.compact .cuerow { flex-wrap:wrap; }
+  body.compact .cuerow .muted { flex-basis:100%; padding-left:42px; margin-top:-3px; }
+  .crates { font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cratelist { max-height:340px; overflow:auto; margin-top:8px; font-size:13px; }
+  .cratelist .cuerow { cursor:default; }
+  .cratelist .cuerow b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cratelist .cuerow .muted { flex:none; max-width:55%; text-align:right; }
+  .cnow { display:flex; gap:8px; align-items:center; }
+  .cnow .seg button { padding:2px 9px; }
+  .cbox { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; margin-top:8px; }
+  .cbox h2 { display:flex; justify-content:space-between; gap:8px; font-size:11px; margin:0 0 3px; }
+  .cbox h2 { white-space:nowrap; }
+  .cbox h2 span { min-width:0; overflow:hidden; text-overflow:ellipsis; text-transform:none; letter-spacing:0; }
+  .cbox h2 button { background:none; border:0; padding:0; color:var(--accent); font:inherit; cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mix Assistant</h1>
+  <div class="seg" id="dir">
+    <button data-d="cool">Cool down</button><button data-d="maintain">Maintain</button><button data-d="build">Build</button>
+  </div>
+  <label class="tog"><input type="checkbox" id="fam"> same genre only</label>
+  <label class="tog">from <select class="cuebtn" id="from"><option value="">all tracks</option><option value="@same">same crate as playing</option></select></label>
+  <span id="replay"></span>
+  <span class="muted" id="session"></span>
+  <button class="cuebtn" id="float" style="margin-left:auto" title="Open a small panel that stays on top of Serato">Compact</button>
+</header>
+<div id="compact"></div>
+<main>
+  <div>
+    <section>
+      <h2>Decks <span class="muted" style="text-transform:none;letter-spacing:0">— tap the one on air if the guess is wrong</span></h2>
+      <div class="decks" id="decks"></div>
+      <h2>Now playing</h2>
+      <div class="now" id="now"><div class="empty">Waiting for Serato… load a track.</div></div>
+    </section>
+    <section style="margin-top:16px">
+      <h2>Cues &amp; loops for a whole crate</h2>
+      <div class="cueact"><select class="cuebtn" id="crate" style="max-width:100%"><option>Loading crates…</option></select>
+        <select class="cuebtn" id="incl"><option value="both">Cues and loops</option><option value="cues">Cues only</option><option value="loops">Loops only</option></select>
+        <button class="cuebtn go" id="crateGo">Analyse</button></div>
+      <div id="cratejob"></div>
+    </section>
+    <section style="margin-top:16px">
+      <h2>Set so far</h2>
+      <div class="hist" id="hist"></div>
+    </section>
+  </div>
+  <section>
+    <h2>Next track — tap for transition steps <span class="muted" id="fromnote" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div id="sugg"><div class="empty">No suggestions yet.</div></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const open = new Set();
+const cueOpen = new Set(), cueOff = {}, loopOff = {};  // panels showing; cue and loop slots unticked, per track
+let cueJobs = {};
+let busy = false, last = "", tipsOpen = false;
+const COMPACT = new URLSearchParams(location.search).has("compact");
+document.body.classList.toggle("compact", COMPACT);
+
+function chipItems(t) {
+  const out = [];
+  if (t.bpm) out.push(`<span class="chip">${Math.round(t.bpm * 10) / 10} BPM</span>`);
+  if (t.key) out.push(`<span class="chip key">${esc(t.camelot)} · ${esc(t.key)}</span>`);
+  if (t.genre) out.push(`<span class="chip">${esc(t.genre)}</span>`);
+  return out.join("");
+}
+const crateLine = t => t.crates?.length ? `<div class="muted crates" title="${esc(t.crates.join("\n"))}">in ${t.crates.slice(0, 2).map(esc).join(", ")}${t.crates.length > 2 ? ` +${t.crates.length - 2}` : ""}</div>` : "";
+const chips = t => `<div class="chips">${chipItems(t)}</div>`;
+const mmss = s => s == null ? "–" : `${s < 0 ? "-" : ""}${Math.floor(Math.abs(s) / 60)}:${String(Math.abs(s) % 60).padStart(2, "0")}`;
+const scoreColor = s => s >= 80 ? "var(--good)" : s >= 60 ? "var(--ok)" : "var(--bad)";
+
+const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+const cueButton = t => t.path && !t.path.includes("://")
+  ? `<button class="cuebtn ${cueOpen.has(t.path) ? "on" : ""}" data-cue="${esc(t.path)}">Cues &amp; loops</button>` : "";
+
+function cuePanel(path) {
+  if (!cueOpen.has(path)) return "";
+  const j = cueJobs[path], p = esc(path);
+  if (!j || j.status === "working") return `<div class="cuepanel muted">${esc(j ? j.message : "Analysing…")}</div>`;
+  if (j.status === "error") return `<div class="cuepanel bad">${esc(j.message)}</div>`;
+  const off = cueOff[path] || new Set(), lOff = loopOff[path] || new Set(), dur = j.duration * 1000, pct = ms => (ms / dur * 100).toFixed(2);
+  const line = `<div class="cueline">
+    ${j.existing.map(ms => `<i style="left:${pct(ms)}%;background:#fff" title="your cue, ${clock(ms)}"></i>`).join("")}
+    ${j.saved_loops.map(([a, b]) => `<i style="left:${pct(a)}%;width:${pct(b - a)}%;margin:0;background:#fff;opacity:.5"></i>`).join("")}
+    ${j.loops.filter(x => !lOff.has(x.slot)).map(x => `<i style="left:${pct(x.ms)}%;width:${pct(x.end_ms - x.ms)}%;margin:0;background:#27aae1;opacity:.7"></i>`).join("")}
+    ${j.cues.filter(c => !off.has(c.slot)).map(c => `<i style="left:${pct(c.ms)}%;background:#${c.color}"></i>`).join("")}</div>`;
+  const note = j.existing.length ? `<div class="muted">White marks are your ${j.existing.length} existing cue${j.existing.length > 1 ? "s" : ""}. They stay as they are.</div>` : "";
+  if (j.status === "written") return `<div class="cuepanel">${line}<div class="good">Written to the track. Load the track in Serato to see them.</div>
+    <div class="cueact"><button class="cuebtn" data-act="undo" data-path="${p}">Undo</button></div></div>`;
+  if (j.status === "undone") return `<div class="cuepanel">Removed. The track is back as it was.</div>`;
+  if (j.status === "queued") return `<div class="cuepanel">${line}<div class="okc">Waiting: this track is on a deck. Cues will be written once you eject or replace it, as long as this app stays running.</div>
+    <div class="cueact"><button class="cuebtn" data-act="cancel" data-path="${p}">Cancel</button></div></div>`;
+  if (!j.cues.length && !j.loops.length) return `<div class="cuepanel muted">${j.free ? "Nothing new found: your cues and loops already cover this track." : "All 8 hot cues are in use, so nothing was added."}</div>`;
+  const n = j.cues.filter(c => !off.has(c.slot)).length + j.loops.filter(x => !lOff.has(x.slot)).length;
+  return `<div class="cuepanel">${line}
+    ${j.cues.map(c => `<label class="cuerow"><input type="checkbox" data-slot="${c.slot}" data-path="${p}" ${off.has(c.slot) ? "" : "checked"}>
+      <span class="dot" style="background:#${c.color}"></span><b>${esc(c.label)}</b>
+      <span class="muted">hot cue ${c.slot + 1} · ${clock(c.ms)}</span></label>`).join("")}
+    ${j.loops.map(x => `<label class="cuerow"><input type="checkbox" data-loop="${x.slot}" data-path="${p}" ${lOff.has(x.slot) ? "" : "checked"}>
+      <span class="dot" style="background:#27aae1"></span><b>${esc(x.label)}</b>
+      <span class="muted">saved loop ${x.slot + 1} · ${clock(x.ms)} · ${x.bars} bars</span></label>`).join("")}
+    ${note}
+    <div class="cueact"><button class="cuebtn go" data-act="write" data-path="${p}" ${n ? "" : "disabled"}>Write ${n} to track</button></div></div>`;
+}
+
+const WAY = {raise: "↑", lower: "↓", hold: "="};
+const tipRow = (t, text) => `<div class="tip"><span class="way ${t.way}">${WAY[t.way]}</span><span>${text}</span></div>`;
+const tipLine = t => tipRow(t, `<b>${esc(t.at)}</b> ${t.size ? `<span class="chip">${esc(t.size)}</span> ` : ""}<span class="muted">${esc(t.what)}</span><br>${esc(t.how)}`);
+function miniLine(m) {
+  if (!m || m.status !== "ready") return "";
+  const pct = ms => (ms / (m.duration * 10)).toFixed(2);
+  return `<div class="cueline mini">${m.hot.map(ms => `<i style="left:${pct(ms)}%;background:#fff"></i>`).join("")}
+    ${m.points.map(p => `<i style="left:${pct(p.ms)}%;background:#${p.color}" title="${esc(p.label)} ${clock(p.ms)}"></i>`).join("")}</div>`;
+}
+function tensionPanel(st) {
+  const m = st.current_map;
+  if (!m || m.status === "none") return "";
+  if (m.status === "cloud") return `<div class="tips muted"><h3>Tension</h3>This track is in OneDrive only. Load it in Serato and the tips will appear.</div>`;
+  if (!st.tension.length) return "";
+  return `<div class="tips"><h3>Tension — by track time</h3>${st.tension.map(tipLine).join("")}</div>
+    ${st.loops.length ? `<div class="tips"><h3>Loops — by track time</h3>${st.loops.map(tipLine).join("")}</div>` : ""}`;
+}
+const recipeBox = s => `<div class="recipe"><div class="style">${esc(s.recipe.style)}</div>
+  ${s.recipe.timed.length ? `<h3>Where</h3><ol>${s.recipe.timed.map(x => `<li>${esc(x)}</li>`).join("")}</ol><h3>How</h3>` : ""}
+  <ol>${s.recipe.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+  ${s.recipe.loops.length ? `<h3>Loops</h3>${s.recipe.loops.map(x => `<div class="tip"><span class="way hold">⟲</span><span>${esc(x)}</span></div>`).join("")}` : ""}
+  <h3>Tension</h3>${s.recipe.tension.map(t => tipRow(t, esc(t.how))).join("")}</div>`;
+
+// The small view: only what Serato's own screen doesn't show.
+function compactView(st) {
+  const c = st.current;
+  if (!c) return `<div class="empty">Waiting for Serato… load a track.</div>`;
+  const top = st.suggestions.slice(0, 3), pick = top.find(s => open.has(s.track.path)) || top[0];
+  const decks = Object.entries(st.decks).map(([n, d]) =>
+    `<button class="${d.onair ? "on" : ""}" onclick="set('onair=${n}')">${n}</button>`).join("");
+  const now = `<div class="cnow"><span class="seg" title="Deck on air: tap to correct">${decks}</span>
+    <div class="grow"><div class="title">${esc(c.title)}</div></div>${cueButton(c)}</div>${cuePanel(c.path)}`;
+  const move = pick ? `<div class="cbox"><h2>Next move <span>${esc(pick.track.title)}</span></h2>${esc(pick.recipe.timed[0] || pick.recipe.style)}</div>` : "";
+  const rows = top.map(s => {
+    const id = s.track.path, kcls = s.key_label.includes("clash") ? "bad" : "";
+    const tcls = Math.abs(s.tempo_pct) <= 3 ? "" : Math.abs(s.tempo_pct) <= 6 ? "okc" : "bad";
+    return `<div class="sugg ${open.has(id) ? "open" : ""}" data-id="${esc(id)}">
+      <div class="row" onclick="toggle(this.parentNode)">
+        <div class="score" style="background:${scoreColor(s.score)}">${s.score}</div>
+        <div class="grow"><div class="title">${esc(s.track.title)}</div>
+          <div class="muted"><span class="${kcls}">${esc(s.track.camelot)}</span> · ${Math.round(s.track.bpm)} BPM ·
+            <span class="${tcls}">${s.tempo_pct > 0 ? "+" : ""}${s.tempo_pct}%</span>${s.fit ? ` · ${esc(s.fit.label)}` : ""}</div>${crateLine(s.track)}</div>
+      </div>
+      ${open.has(id) ? `<div class="cueact">${cueButton(s.track)}</div>${cuePanel(s.track.path)}` : ""}
+      ${recipeBox(s)}</div>`;
+  }).join("");
+  const tips = [...st.tension, ...st.loops].sort((a, b) => a.ms - b.ms), m = st.current_map;
+  const nextTip = tips.find(t => t.ms >= (st.timing?.elapsed ?? 0) * 1000) || tips[tips.length - 1];
+  const tipBox = tips.length ? `<div class="cbox"><h2>${tipsOpen ? "All tips" : "Coming up (est.)"} <button onclick="tipsOpen = !tipsOpen; redraw()">${tipsOpen ? "Less" : `All ${tips.length}`}</button></h2>
+      ${(tipsOpen ? tips : [nextTip]).map(tipLine).join("")}</div>`
+    : m && m.status !== "ready" ? `<div class="cbox muted">${esc(m.message || "Reading this track's sections…")}</div>` : "";
+  return `${now}${move}<div class="cbox">${st.crate_note ? `<div class="muted crates">${esc(st.crate_note)}</div>` : ""}${rows || `<div class="muted">No suggestions yet.</div>`}</div>${tipBox}`;
+}
+
+// ---------- a whole crate ----------
+const crateSkip = new Set();  // tracks unticked before writing
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+async function loadCrates() {
+  try {
+    const list = await (await fetch("/api/crates")).json();
+    const pick = $("#from").value;
+    $("#from").innerHTML = `<option value="">all tracks</option><option value="@same">same crate as playing</option>`
+      + list.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+    $("#from").value = pick;
+    $("#crate").innerHTML = list.length ? list.map(c => `<option value="${esc(c.name)}">${esc(c.name)} (${c.count})</option>`).join("")
+                                        : `<option value="">No crates found</option>`;
+  } catch (e) { $("#crate").innerHTML = `<option value="">Couldn't read crates</option>`; }
+}
+async function crateCall(action, extra = {}) {
+  const res = await (await fetch("/api/crate", {method: "POST", headers: {"Content-Type": "application/json"},
+                                                body: JSON.stringify({action, ...extra})})).json();
+  if (res.error) alert(res.error);
+  redraw();
+}
+function crateRow(t, j) {
+  const what = [t.cues.length && plural(t.cues.length, "cue"), t.loops.length && plural(t.loops.length, "loop")].filter(Boolean).join(" · ");
+  const labels = esc([...t.cues, ...t.loops].join(", "));
+  const detail = {waiting: "", working: "analysing…", ready: what, written: `written: ${what}`, undone: "put back",
+                  skipped: "unticked", off: t.message}[t.state] ?? "";
+  const box = t.state === "ready" && j.status === "ready"
+    ? `<input type="checkbox" data-crate-skip="${esc(t.path)}" ${crateSkip.has(t.path) ? "" : "checked"}>` : `<span style="width:13px"></span>`;
+  const cls = t.state === "off" ? "muted" : t.state === "written" ? "good" : "muted";
+  return `<label class="cuerow">${box}<b title="${esc(t.artist || "")}">${esc(t.title)}</b>
+    <span class="${cls}" title="${labels}">${t.state === "written" ? "✓ " : ""}${esc(detail)}</span></label>`;
+}
+function crateView(j) {
+  if (!j) return `<div class="muted" style="margin-top:6px">Finds cues and loops for every MP3 and AIFF in the crate. Nothing is written until you check the list and press Write.</div>`;
+  const ready = j.tracks.filter(t => t.state === "ready"), chosen = ready.filter(t => !crateSkip.has(t.path));
+  const off = j.tracks.filter(t => t.state === "off").length, written = j.tracks.filter(t => t.state === "written").length;
+  const verb = {analysing: "Analysing", writing: "Writing", undoing: "Undoing"}[j.status];
+  let head;
+  if (verb) head = `<div class="okc">${verb} ${esc(j.crate)}: ${j.done}/${j.total}…</div>
+    <div class="cueact"><button class="cuebtn" data-crate="stop">Stop</button></div>`;
+  else if (j.status === "ready") head = `<div>${esc(j.crate)}: ${plural(ready.length, "track")} to add to${off ? `, ${off} skipped` : ""}.</div>
+    ${chosen.length ? `<div class="muted">Writing changes ${plural(chosen.length, "file")}. Your own cues and loops stay, and Undo puts each track back. OneDrive uploads changed files again.</div>` : ""}
+    <div class="cueact"><button class="cuebtn go" data-crate="write" ${chosen.length ? "" : "disabled"}>Write to ${plural(chosen.length, "track")}</button></div>`;
+  else if (j.status === "written") head = `<div class="good">Written to ${plural(written, "track")}. Serato shows them the next time each track loads.</div>
+    <div class="cueact"><button class="cuebtn" data-crate="undo">Undo all</button></div>`;
+  else head = `<div>Put back: these tracks are as they were.</div>`;
+  return `<div style="margin-top:8px">${head}</div><div class="cratelist">${j.tracks.map(t => crateRow(t, j)).join("")}</div>`;
+}
+
+// Always-on-top window in Chrome and Edge, an ordinary small window elsewhere.
+async function floatPanel() {
+  const size = {width: 340, height: 600};
+  const plain = () => window.open("/?compact", "mixassist", `popup,width=${size.width},height=${size.height}`);
+  if (!window.documentPictureInPicture) return plain();
+  let pip;
+  try { pip = await documentPictureInPicture.requestWindow(size); } catch (e) { return plain(); }
+  pip.document.title = "Mix Assistant";
+  pip.document.body.style.cssText = "margin:0;background:#0e0f12";
+  const frame = pip.document.createElement("iframe");  // keeps its own timers, so it updates while the main tab is hidden
+  frame.src = location.origin + "/?compact";
+  frame.style.cssText = "display:block;border:0;width:100vw;height:100vh";
+  pip.document.body.append(frame);
+}
+
+async function cueCall(action, path, slots, loops) {
+  const res = await (await fetch("/api/cues", {method: "POST", headers: {"Content-Type": "application/json"},
+                                               body: JSON.stringify({action, path, slots, loops})})).json();
+  if (res.error) alert(res.error);
+  last = ""; refresh();
+}
+
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-crate]");
+  if (c) return crateCall(c.dataset.crate, {skip: [...crateSkip]});
+  const b = e.target.closest("[data-cue]"), a = e.target.closest("[data-act]");
+  if (b) {
+    const path = b.dataset.cue;
+    if (cueOpen.has(path)) { cueOpen.delete(path); last = ""; refresh(); return; }
+    cueOpen.add(path);
+    const j = cueJobs[path];
+    // Re-read a finished analysis: cues or loops may have been added in Serato since.
+    if (!j || !["working", "queued", "written"].includes(j.status)) cueCall("analyze", path); else { last = ""; refresh(); }
+  } else if (a) {
+    const path = a.dataset.path, off = cueOff[path] || new Set(), lOff = loopOff[path] || new Set();
+    const slots = (cueJobs[path].cues || []).map(c => c.slot).filter(s => !off.has(s));
+    const loops = (cueJobs[path].loops || []).map(x => x.slot).filter(s => !lOff.has(s));
+    cueCall(a.dataset.act, path, slots, loops);
+  }
+});
+document.addEventListener("change", e => {
+  const skip = e.target.dataset.crateSkip;
+  if (skip !== undefined) { e.target.checked ? crateSkip.delete(skip) : crateSkip.add(skip); return redraw(); }
+  const {slot, loop, path} = e.target.dataset, s = slot ?? loop;
+  if (s === undefined) return;
+  const off = (slot !== undefined ? cueOff : loopOff)[path] ??= new Set();
+  e.target.checked ? off.delete(+s) : off.add(+s);
+  last = ""; refresh();
+});
+
+function render(st) {
+  cueJobs = st.cues || {};
+  document.querySelectorAll("#dir button").forEach(b => b.classList.toggle("on", b.dataset.d === st.direction));
+  $("#fam").checked = st.same_family;
+  if ($("#from").value !== st.crate_pick && [...$("#from").options].some(o => o.value === st.crate_pick)) $("#from").value = st.crate_pick;
+  $("#fromnote").textContent = st.crate_note || "";
+  $("#session").textContent = st.session ? `session ${st.session}` : "no session found";
+  $("#session").classList.remove("err");
+  if (COMPACT) { $("#compact").innerHTML = compactView(st); return; }
+  const list = document.querySelector(".cratelist"), top = list ? list.scrollTop : 0;
+  $("#cratejob").innerHTML = crateView(st.crate_job);
+  if (document.querySelector(".cratelist")) document.querySelector(".cratelist").scrollTop = top;
+  $("#replay").innerHTML = st.replay
+    ? `<span class="seg"><button onclick="set('replay_step=-1')">◀</button><button class="on">${st.replay_pos}/${st.replay_total}</button><button onclick="set('replay_step=1')">▶</button></span>`
+    : "";
+
+  const decks = Object.entries(st.decks);
+  $("#decks").innerHTML = decks.length ? decks.map(([n, d]) => `
+    <div class="deck ${d.onair ? "onair" : ""}" onclick="set('onair=${n}')">
+      <div class="lbl">Deck ${n}${d.onair ? " · on air" : " · cueing"}</div>
+      <div class="title">${esc(d.title)}</div><div class="muted">${esc(d.artist)}</div>${chips(d)}
+    </div>`).join("") : `<div class="muted">No decks loaded.</div>`;
+
+  const c = st.current, tm = st.timing || {};
+  if (c) {
+    $("#now").innerHTML = `<div class="title">${esc(c.title)}</div><div class="muted">${esc(c.artist)}</div>${chips(c)}
+      <div class="timing">
+        <div class="stat"><b>${mmss(tm.elapsed)}</b><span>since load</span></div>
+        <div class="stat"><b>${mmss(tm.remaining)}</b><span>left (est.)</span></div>
+        <div class="stat"><b>${tm.phrase16 ? tm.phrase16 + "s" : "–"}</b><span>16 bars</span></div>
+      </div>
+      ${miniLine(st.current_map)}
+      <div class="cueact">${cueButton(c)}</div>${cuePanel(c.path)}${tensionPanel(st)}`;
+  }
+
+  $("#sugg").innerHTML = st.suggestions.length ? st.suggestions.map((s, i) => {
+    const id = s.track.path;
+    const tcls = Math.abs(s.tempo_pct) <= 3 ? "good" : Math.abs(s.tempo_pct) <= 6 ? "okc" : "bad";
+    const kcls = s.key_label.includes("clash") ? "bad" : s.key_label.includes("unknown") ? "muted" : "good";
+    return `<div class="sugg ${open.has(id) ? "open" : ""}" data-id="${esc(id)}">
+      <div class="row" onclick="if (!event.target.closest('[data-cue]')) toggle(this.parentNode)">
+        <div class="score" style="background:${scoreColor(s.score)}">${s.score}</div>
+        <div class="grow"><div class="title">${esc(s.track.title)}</div><div class="muted">${esc(s.track.artist)}</div>${crateLine(s.track)}
+          <div class="chips">${chipItems(s.track)}
+            <span class="chip ${kcls}">${esc(s.key_label)}</span>
+            <span class="chip ${tcls}">${s.tempo_pct > 0 ? "+" : ""}${s.tempo_pct}% ${esc(s.tempo_note)}</span>
+            ${s.fit ? `<span class="chip ${s.fit.level}">${esc(s.fit.label)}</span>` : ""}</div>
+          ${miniLine(s.map)}
+        </div>
+        ${cueButton(s.track)}
+      </div>
+      ${cuePanel(s.track.path)}
+      ${recipeBox(s)}
+    </div>`;
+  }).join("") : `<div class="empty">${c ? "No tracks with BPM in the library to compare against." : "No suggestions yet."}</div>`;
+
+  $("#hist").innerHTML = st.history.map(h =>
+    `<div><span class="title">${esc(h.title)}</span> <span class="muted">— ${esc(h.artist)} · ${h.bpm ? Math.round(h.bpm) + " BPM" : ""} ${esc(h.camelot !== "?" ? h.camelot : "")}</span></div>`).join("");
+}
+
+function toggle(el) {
+  const id = el.dataset.id, was = open.has(id);
+  if (COMPACT) { open.clear(); if (!was) open.add(id); return redraw(); }  // one at a time: the panel is short
+  was ? open.delete(id) : open.add(id); el.classList.toggle("open");
+}
+function redraw() { last = ""; refresh(); }
+async function set(q) { await fetch("/api/set?" + q); refresh(); }
+async function refresh() {
+  if (busy) return; busy = true;
+  try {
+    const text = await (await fetch("/api/state")).text();
+    if (text !== last) { last = text; render(JSON.parse(text)); }  // redraw only on change so taps aren't lost
+  } catch (e) { $("#session").textContent = "assistant not reachable"; $("#session").classList.add("err"); last = ""; }
+  busy = false;
+}
+document.querySelectorAll("#dir button").forEach(b => b.onclick = () => set("direction=" + b.dataset.d));
+$("#float").onclick = floatPanel;
+$("#crateGo").onclick = () => { crateSkip.clear(); crateCall("analyze", {crate: $("#crate").value, include: $("#incl").value}); };
+if (!COMPACT) loadCrates();
+$("#from").onchange = e => set("crate_pick=" + encodeURIComponent(e.target.value));
+$("#fam").onchange = e => set("same_family=" + (e.target.checked ? 1 : 0));
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>
