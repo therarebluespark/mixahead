@@ -26,8 +26,8 @@ You need a Mac with Serato installed and [Homebrew](https://brew.sh).
    brew install uv ffmpeg
    ```
 
-2. Get the app: on [GitHub](https://github.com/therarebluespark/mixassist) press **Code → Download ZIP** and unzip it into `~/Music/mixahead`,
-   or run `git clone https://github.com/therarebluespark/mixassist.git ~/Music/mixahead`.
+2. Get the app: on [GitHub](https://github.com/therarebluespark/mixahead) press **Code → Download ZIP** and unzip it into `~/Music/mixahead`,
+   or run `git clone https://github.com/therarebluespark/mixahead.git ~/Music/mixahead`.
 
 ## Run it
 
